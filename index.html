@@ -178,5 +178,28 @@
             <p>Manipulate gravity to run on floors and ceilings. Dodge neon spikes in this mind-bending, high-speed 3D endless runner.</p>
         </a>
     </div>
+
+    <!-- Use GSAP for premium entrance animations -->
+    <script type="module">
+        import gsap from 'gsap';
+        
+        // Initial setup - hide elements
+        gsap.set('header h1', { y: -50, opacity: 0 });
+        gsap.set('header p', { y: -20, opacity: 0 });
+        gsap.set('.game-card', { y: 100, opacity: 0, scale: 0.9 });
+
+        // Animate in
+        const tl = gsap.timeline();
+        tl.to('header h1', { y: 0, opacity: 1, duration: 1, ease: 'power3.out' })
+          .to('header p', { y: 0, opacity: 1, duration: 0.8, ease: 'power2.out' }, '-=0.6')
+          .to('.game-card', { 
+              y: 0, 
+              opacity: 1, 
+              scale: 1, 
+              duration: 0.8, 
+              stagger: 0.15, 
+              ease: 'back.out(1.2)' 
+          }, '-=0.4');
+    </script>
 </body>
 </html>
