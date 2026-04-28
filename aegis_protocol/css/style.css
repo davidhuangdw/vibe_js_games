@@ -1,0 +1,175 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap');
+
+:root {
+    --bg: #030305;
+    --primary: #00f0ff;
+    --danger: #ff3366;
+    --safe: #33ffcc;
+    --ui-bg: rgba(3, 3, 5, 0.8);
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: #fff;
+    user-select: none;
+}
+
+#ui-layer {
+    position: absolute;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.top-bar {
+    position: absolute;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 40px;
+    background: var(--ui-bg);
+    padding: 15px 40px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+}
+
+.stat-box { text-align: center; }
+.stat-label { font-size: 0.9rem; color: #888; letter-spacing: 2px; margin-bottom: 5px; }
+.stat-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+
+.text-glow-blue { color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+.text-glow-red { color: var(--danger); text-shadow: 0 0 10px var(--danger); }
+.text-glow-green { color: var(--safe); text-shadow: 0 0 10px var(--safe); }
+
+.build-menu {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 15px;
+    background: var(--ui-bg);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    pointer-events: auto;
+}
+
+.build-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px 20px;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    transition: 0.2s;
+    font-family: 'Rajdhani', sans-serif;
+    min-width: 140px;
+}
+
+.build-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.build-btn.active { 
+    background: rgba(0, 240, 255, 0.1); 
+    border-color: var(--primary); 
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+}
+
+.build-btn .icon { width: 20px; height: 20px; border-radius: 4px; }
+.build-btn .info { text-align: left; }
+.build-btn .name { font-size: 1.1rem; font-weight: bold; }
+.build-btn .cost { font-size: 0.9rem; color: var(--primary); }
+.build-btn.action-btn .cost { color: #aaa; }
+
+.instructions {
+    position: absolute;
+    bottom: 120px; left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    color: #aaa;
+    font-size: 1rem;
+    background: rgba(0,0,0,0.5);
+    padding: 10px 20px;
+    border-radius: 8px;
+}
+.instructions strong { color: var(--danger); }
+
+.screen {
+    position: absolute;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(3, 3, 5, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    pointer-events: auto;
+}
+
+.content { text-align: center; max-width: 600px; }
+.title-glow {
+    font-size: 5rem;
+    margin: 0 0 20px 0;
+    color: #fff;
+    text-shadow: 0 0 20px var(--primary), 0 0 40px var(--primary);
+    letter-spacing: 5px;
+}
+
+p { font-size: 1.2rem; color: #aaa; margin-bottom: 40px; }
+
+.play-btn {
+    background: transparent;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    padding: 15px 40px;
+    font-size: 1.5rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: 0.3s;
+    letter-spacing: 2px;
+}
+
+.play-btn:hover {
+    background: var(--primary);
+    color: #000;
+    box-shadow: 0 0 30px var(--primary);
+}
+
+.diff-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 10px 20px;
+    font-family: 'Rajdhani', sans-serif;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: 0.2s;
+}
+.diff-btn small { color: #aaa; font-size: 0.8rem; }
+.diff-btn:hover { background: rgba(255,255,255,0.1); }
+.diff-btn.active {
+    border-color: var(--primary);
+    background: rgba(0, 240, 255, 0.1);
+    box-shadow: 0 0 15px rgba(0,240,255,0.3);
+}
+
+.exit-btn {
+    position: absolute;
+    top: 20px; left: 20px;
+    padding: 10px 20px;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    pointer-events: auto;
+    font-weight: bold;
+}
+.exit-btn:hover { background: rgba(255,255,255,0.2); }

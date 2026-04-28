@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aegis Protocol - Strategic Defense</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="ui-layer">
+        <div class="top-bar">
+            <div class="stat-box">
+                <div class="stat-label">ENERGY</div>
+                <div class="stat-value text-glow-blue" id="energy-val">100</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">WAVE</div>
+                <div class="stat-value text-glow-red" id="wave-val">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">CORE INTEGRITY</div>
+                <div class="stat-value text-glow-green" id="health-val">100%</div>
+            </div>
+        </div>
+
+        <div class="build-menu">
+            <button class="build-btn active" data-type="blaster" title="Fires at enemies. Must be connected to Core.">
+                <div class="icon" style="background: #ff3366;"></div>
+                <div class="info">
+                    <div class="name">Blaster</div>
+                    <div class="cost" id="cost-blaster">50 E</div>
+                </div>
+            </button>
+            <button class="build-btn" data-type="generator" title="Generates Energy over time.">
+                <div class="icon" style="background: #33ffcc;"></div>
+                <div class="info">
+                    <div class="name">Generator</div>
+                    <div class="cost" id="cost-generator">100 E</div>
+                </div>
+            </button>
+            <button class="build-btn" data-type="wall" title="High health. Blocks enemies.">
+                <div class="icon" style="background: #cccccc;"></div>
+                <div class="info">
+                    <div class="name">Wall</div>
+                    <div class="cost" id="cost-wall">25 E</div>
+                </div>
+            </button>
+            <button class="build-btn" data-type="sniper" title="Long range, massive damage, slow fire.">
+                <div class="icon" style="background: #ffaa00;"></div>
+                <div class="info">
+                    <div class="name">Sniper</div>
+                    <div class="cost" id="cost-sniper">150 E</div>
+                </div>
+            </button>
+            <button class="build-btn" data-type="pulse" title="AoE damage to nearby enemies.">
+                <div class="icon" style="background: #aa33ff;"></div>
+                <div class="info">
+                    <div class="name">Pulse</div>
+                    <div class="cost" id="cost-pulse">120 E</div>
+                </div>
+            </button>
+            <button class="build-btn action-btn" data-type="strike" title="Target an area. Obliterates enemies.">
+                <div class="icon" style="background: transparent; border: 2px solid #ffaa00; color: #ffaa00; display:flex; align-items:center; justify-content:center; font-weight:bold;">🚀</div>
+                <div class="info">
+                    <div class="name">Orbital Strike</div>
+                    <div class="cost" id="cost-strike">300 E</div>
+                </div>
+            </button>
+            <button class="build-btn action-btn" data-type="delete" title="Remove a node and refund 50% energy.">
+                <div class="icon" style="background: transparent; border: 2px solid #ff3333; color: #ff3333; display:flex; align-items:center; justify-content:center; font-weight:bold;">X</div>
+                <div class="info">
+                    <div class="name">Recycle</div>
+                    <div class="cost">Sell</div>
+                </div>
+            </button>
+        </div>
+
+        <div class="instructions">
+            <strong>STRATEGY:</strong> Nodes MUST be connected to the Core to function!<br>
+            Left Click: Build/Action | Right Click / Drag: Rotate Camera
+        </div>
+        
+        <a href="../index.html" class="exit-btn">Hub</a>
+    </div>
+
+    <div id="start-screen" class="screen">
+        <div class="content">
+            <h1 class="title-glow">AEGIS PROTOCOL</h1>
+            <p>The viral swarm is infinite. Expand your grid, connect your nodes, and survive.</p>
+            
+            <div style="margin: 30px 0; display: flex; justify-content: center; gap: 20px;">
+                <button class="diff-btn active" data-diff="easy">EASY<br><small>Lower cost, faster energy</small></button>
+                <button class="diff-btn" data-diff="normal">NORMAL<br><small>Standard balance</small></button>
+                <button class="diff-btn" data-diff="hard">HARD<br><small>Higher cost, stronger enemies</small></button>
+            </div>
+
+            <button class="play-btn" id="start-btn">INITIALIZE</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="screen" style="display:none;">
+        <div class="content">
+            <h1 style="color:#ff3333; text-shadow: 0 0 20px red;">CORE COMPROMISED</h1>
+            <p>You survived until <span id="final-wave" style="color:#fff; font-weight:bold;">Wave X</span>.</p>
+            <button class="play-btn" id="restart-btn" style="margin-top: 30px;">REBOOT SYSTEM</button>
+        </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

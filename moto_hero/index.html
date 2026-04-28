@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Moto Hero - 3D Racing</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- Main Menu -->
+    <div id="main-menu" class="screen">
+        <div class="menu-content">
+            <h1>MOTO HERO</h1>
+            <p class="subtitle">3D Sportbike Racing</p>
+            
+            <div class="selection-area">
+                <div class="selector" id="rider-selector">
+                    <h3>SELECT RIDER</h3>
+                    <div class="info-card">
+                        <h4 id="rider-name">Rider Name</h4>
+                        <p id="rider-bio">Bio goes here...</p>
+                        <div class="stats">
+                            <div>Handling: <span id="stat-handling"></span></div>
+                            <div>Aggression: <span id="stat-aggression"></span></div>
+                        </div>
+                    </div>
+                    <div class="arrows">
+                        <button id="prev-rider">&lt;</button>
+                        <button id="next-rider">&gt;</button>
+                    </div>
+                </div>
+
+                <div class="selector" id="bike-selector">
+                    <h3>SELECT BIKE</h3>
+                    <div class="info-card">
+                        <h4 id="bike-name">Bike Name</h4>
+                        <div class="stats">
+                            <div>Top Speed: <span id="stat-speed"></span></div>
+                            <div>Acceleration: <span id="stat-accel"></span></div>
+                        </div>
+                    </div>
+                    <div class="arrows">
+                        <button id="prev-bike">&lt;</button>
+                        <button id="next-bike">&gt;</button>
+                    </div>
+                </div>
+                <div class="selector" id="route-selector">
+                    <h3>SELECT ROUTE</h3>
+                    <div class="info-card">
+                        <h4 id="route-name">Oval Circuit</h4>
+                        <p id="route-desc">Simple high speed loop.</p>
+                    </div>
+                    <div class="arrows">
+                        <button id="prev-route">&lt;</button>
+                        <button id="next-route">&gt;</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn start-btn" id="start-btn">RACE</button>
+            <a href="../index.html" class="btn back-btn">Hub</a>
+            
+            <div class="controls-info">
+                W/S: Accel/Brake | A/D: Steer | C: Camera View
+            </div>
+        </div>
+    </div>
+
+    <!-- Game UI -->
+    <div id="game-ui" style="display:none;">
+        <div class="dashboard">
+            <div class="rev-counter">
+                <div class="rev-bar-container">
+                    <div id="rev-bar"></div>
+                </div>
+                <div class="rpm-text">x1000 RPM</div>
+            </div>
+            <div class="speedo-area">
+                <div id="speed">0</div>
+                <div class="kmh">KM/H</div>
+            </div>
+            <div class="gear-area">
+                <div>GEAR</div>
+                <div id="gear">N</div>
+            </div>
+        </div>
+        
+        <div class="lap-info">
+            LAP: <span id="lap-counter">1/3</span>
+        </div>
+        
+        <div class="minimap-container">
+            <canvas id="minimap" width="200" height="200"></canvas>
+        </div>
+    </div>
+    
+    <!-- Leaderboard Screen -->
+    <div id="leaderboard-screen" class="screen" style="display:none; flex-direction: column;">
+        <h1 style="font-size: 4rem; margin-bottom: 20px;">RACE FINISHED</h1>
+        <div id="ranking-list" style="background: rgba(0,0,0,0.8); padding: 30px; border-radius: 12px; border: 2px solid var(--primary); width: 400px; text-align: left; margin-bottom: 30px;">
+            <!-- Ranks will be injected here -->
+        </div>
+        <button class="btn back-btn" id="return-menu-btn">Return to Menu</button>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

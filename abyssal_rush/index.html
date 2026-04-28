@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Abyssal Rush - 3D Boss Rush</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="damage-flash"></div>
+    
+    <div id="ui-layer">
+        <div id="player-ui">
+            <div class="bar-container"><div id="health-bar"></div></div>
+            <div class="bar-container"><div id="stamina-bar"></div></div>
+        </div>
+        <div id="boss-ui">
+            <div id="boss-name">Boss Name</div>
+            <div id="boss-health-container"><div id="boss-health-bar"></div></div>
+        </div>
+    </div>
+
+    <div id="main-menu" class="screen">
+        <h1>Abyssal Rush</h1>
+        <p>Descend into the arena and face the guardians.</p>
+        
+        <div id="difficulty-selector">
+            <h3>DIFFICULTY</h3>
+            <div class="diff-grid">
+                <button class="diff-btn" data-level="EASY">APPRENTICE</button>
+                <button class="diff-btn active" data-level="NORMAL">WARRIOR</button>
+                <button class="diff-btn" data-level="HARD">SLAYER</button>
+            </div>
+        </div>
+
+        <div id="level-selector">
+            <h3>SELECT GUARDIAN</h3>
+            <div class="level-grid">
+                <button class="level-btn" data-index="0">1. KARN</button>
+                <button class="level-btn" data-index="1">2. VESPER</button>
+                <button class="level-btn" data-index="2">3. AURA</button>
+                <button class="level-btn" data-index="3">4. NOX</button>
+                <button class="level-btn" data-index="4">5. OBLIVION</button>
+            </div>
+        </div>
+
+        <button class="btn" id="start-btn" style="margin-top: 20px;">Start from Beginning</button>
+        
+        <div class="controls-info">
+            <div><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> - Move | <span class="key">Shift</span> - Sprint | <span class="key">Space</span> - Roll</div>
+            <div><span class="key">Left Click</span> - Light | <span class="key">Right Click</span> - Heavy</div>
+        </div>
+    </div>
+
+    <div id="death-screen" class="screen">
+        <h1>You Died</h1>
+        <p>The guardians remain undefeated.</p>
+        <div style="display: flex; gap: 20px;">
+            <button class="btn" id="revive-btn">Revive Here</button>
+            <button class="btn" id="retry-btn">Restart All</button>
+        </div>
+        <button class="btn" id="menu-btn-dead" style="margin-top: 20px; border-color: #666; color: #666;">Main Menu</button>
+    </div>
+
+    <div id="victory-screen" class="screen">
+        <h1>Victory</h1>
+        <p>The abyss has been conquered.</p>
+        <button class="btn" id="menu-btn" style="margin-top: 20px;">Main Menu</button>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

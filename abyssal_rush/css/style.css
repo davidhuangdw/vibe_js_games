@@ -1,0 +1,54 @@
+body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #000; font-family: 'Courier New', Courier, monospace; color: #fff; }
+canvas { display: block; width: 100%; height: 100%; }
+
+/* UI Layers */
+#ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; z-index: 10; }
+
+/* Player Stats */
+#player-ui { position: absolute; top: 20px; left: 20px; width: 250px; pointer-events: none; }
+.bar-container { width: 100%; height: 15px; background: rgba(50, 50, 50, 0.7); border: 2px solid #222; margin-bottom: 8px; border-radius: 4px; overflow: hidden; }
+#health-bar { height: 100%; background: linear-gradient(90deg, #8b0000, #ff2a2a); width: 100%; transition: width 0.1s linear; }
+#stamina-bar { height: 100%; background: linear-gradient(90deg, #004b00, #00ff00); width: 100%; transition: width 0.1s linear; }
+
+/* Boss Stats */
+#boss-ui { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); width: 60%; max-width: 600px; text-align: center; display: none; pointer-events: none; }
+#boss-name { font-size: 24px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 4px; text-shadow: 2px 2px 4px #000; color: #fff; }
+#boss-health-container { width: 100%; height: 20px; background: rgba(30, 0, 0, 0.8); border: 2px solid #400; border-radius: 4px; overflow: hidden; }
+#boss-health-bar { height: 100%; background: linear-gradient(90deg, #400, #f00); width: 100%; transition: width 0.1s linear; }
+
+/* Screens */
+.screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; pointer-events: auto; }
+.screen h1 { font-size: 48px; margin-bottom: 20px; letter-spacing: 8px; text-transform: uppercase; text-shadow: 0 0 20px currentColor; }
+.screen p { font-size: 18px; max-width: 600px; text-align: center; line-height: 1.5; margin-bottom: 40px; color: #ccc; }
+.btn { padding: 15px 40px; font-size: 20px; font-weight: bold; font-family: inherit; color: #fff; background: transparent; border: 2px solid #fff; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 2px; }
+.btn:hover { background: #fff; color: #000; box-shadow: 0 0 20px #fff; }
+
+#main-menu h1 { color: #aaa; }
+#death-screen { display: none; }
+#death-screen h1 { color: #8b0000; text-shadow: 0 0 20px #f00; }
+#death-screen .btn { border-color: #f00; color: #f00; }
+#death-screen .btn:hover { background: #f00; color: #000; box-shadow: 0 0 20px #f00; }
+
+#victory-screen { display: none; }
+#victory-screen h1 { color: #ffd700; text-shadow: 0 0 20px #ffd700; }
+#victory-screen .btn { border-color: #ffd700; color: #ffd700; }
+#victory-screen .btn:hover { background: #ffd700; color: #000; box-shadow: 0 0 20px #ffd700; }
+
+#difficulty-selector { margin-bottom: 20px; }
+.diff-grid { display: flex; gap: 10px; justify-content: center; }
+.diff-btn { background: rgba(255,255,255,0.05); border: 1px solid #444; color: #888; padding: 8px 15px; cursor: pointer; font-family: inherit; transition: all 0.2s; font-size: 11px; letter-spacing: 2px; }
+.diff-btn.active { border-color: #00ffff; color: #00ffff; box-shadow: 0 0 10px rgba(0,255,255,0.3); background: rgba(0,255,255,0.1); }
+.diff-btn:hover:not(.active) { color: #fff; border-color: #888; }
+
+#level-selector { margin: 20px 0; text-align: center; }
+#level-selector h3 { letter-spacing: 4px; color: #aaa; margin-bottom: 15px; font-size: 14px; }
+.level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 500px; }
+.level-btn { background: rgba(255,255,255,0.05); border: 1px solid #444; color: #fff; padding: 10px; cursor: pointer; font-family: inherit; transition: all 0.2s; font-size: 12px; }
+.level-btn:hover { background: #fff; color: #000; box-shadow: 0 0 15px #fff; border-color: #fff; }
+
+.controls-info { margin-top: 30px; text-align: center; background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 8px; border: 1px solid #333; font-size: 14px; }
+.controls-info div { margin-bottom: 5px; }
+.key { display: inline-block; background: #333; padding: 2px 8px; border-radius: 4px; font-weight: bold; border-bottom: 2px solid #111; }
+
+/* Hit Flash overlay */
+#damage-flash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f00; opacity: 0; pointer-events: none; z-index: 5; transition: opacity 0.1s; }

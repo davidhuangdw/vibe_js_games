@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zenith Shift</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="ui-layer">
+        <div class="top-bar">
+            <div class="score-box">SCORE: <span id="score-val">0</span></div>
+            <div class="score-box" style="color: #00ffff;">MULTIPLIER: <span id="mult-val">x1</span></div>
+        </div>
+
+        <div class="instructions">
+            Press <strong>SPACE</strong> or <strong>CLICK</strong> to flip gravity!<br>
+            Collect Yellow Orbs | Dodge Purple Spikes
+        </div>
+        
+        <a href="../index.html" class="exit-btn">Hub</a>
+    </div>
+
+    <div id="start-screen" class="screen">
+        <div class="content">
+            <h1 class="title-glow">ZENITH SHIFT</h1>
+            <p>Gravity is an illusion. Flip to survive.</p>
+            <button class="play-btn" id="start-btn">INITIALIZE RUN</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="screen" style="display:none;">
+        <div class="content">
+            <h1 style="color:#ff3366; text-shadow: 0 0 20px #ff3366;">SYSTEM FAILURE</h1>
+            <p>Final Score: <span id="final-score" style="color:#fff; font-weight:bold; font-size: 2rem;">0</span></p>
+            <button class="play-btn" id="restart-btn" style="margin-top: 30px;">REBOOT</button>
+        </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

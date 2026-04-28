@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade Hub - Premium Mini Games</title>
+    <style>
+        :root {
+            --bg: #050508;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --accent: #00ffff;
+            --text: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-mesh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(0, 255, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 0, 255, 0.05) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        header {
+            text-align: center;
+            margin-top: 80px;
+            margin-bottom: 60px;
+        }
+
+        header h1 {
+            font-size: 3.5rem;
+            letter-spacing: -2px;
+            margin-bottom: 10px;
+            background: linear-gradient(to bottom, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: #666;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            width: 90%;
+            max-width: 1200px;
+            padding-bottom: 100px;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 40px;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            aspect-ratio: 4/5;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.8) 100%);
+            z-index: 1;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+            box-shadow: 0 20px 40px rgba(0, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .game-card .badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 800;
+            z-index: 2;
+            text-transform: uppercase;
+        }
+
+        .game-card h2 {
+            font-size: 2rem;
+            margin: 0;
+            z-index: 2;
+            letter-spacing: -1px;
+        }
+
+        .game-card p {
+            color: #aaa;
+            margin: 10px 0 0 0;
+            z-index: 2;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Coming Soon style */
+        .game-card.soon {
+            opacity: 0.5;
+            cursor: default;
+        }
+        .game-card.soon:hover {
+            transform: none;
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <header>
+        <h1>ARCADE HUB</h1>
+        <p>Premium Browser Experiences</p>
+    </header>
+
+    <div class="game-grid">
+        <!-- Abyssal Rush -->
+        <a href="./abyssal_rush/" class="game-card" style="background-image: url('./assets/img/abyssal_rush_thumb.png'); background-size: cover; background-position: center;">
+            <div class="badge">3D ACTION</div>
+            <h2>ABYSSAL RUSH</h2>
+            <p>A stylish 3D boss-rush challenge. Master your dodges and defeat the 5 guardians of the abyss.</p>
+        </a>
+
+        <a href="./moto_hero/" class="game-card" style="background-image: url('./assets/img/moto_hero_thumb.png'); background-size: cover; background-position: center;">
+            <div class="badge">RACING</div>
+            <h2>MOTO HERO</h2>
+            <p>High-speed low poly sportbike racing. Lean into the curves and pop wheelies on a realistic 3D track.</p>
+        </a>
+
+        <a href="./aegis_protocol/" class="game-card" style="background-image: url('./assets/img/aegis_protocol_thumb.png'); background-size: cover; background-position: center;">
+            <div class="badge">STRATEGY</div>
+            <h2>AEGIS PROTOCOL</h2>
+            <p>Endless grid-defense. Expand your powered network, manage energy, and defend the Core from infinite viral swarms.</p>
+        </a>
+
+        <a href="./zenith_shift/" class="game-card" style="background-image: url('./assets/img/zenith_shift_thumb.png'); background-size: cover; background-position: center;">
+            <div class="badge">PUZZLE RUNNER</div>
+            <h2>ZENITH SHIFT</h2>
+            <p>Manipulate gravity to run on floors and ceilings. Dodge neon spikes in this mind-bending, high-speed 3D endless runner.</p>
+        </a>
+    </div>
+</body>
+</html>
