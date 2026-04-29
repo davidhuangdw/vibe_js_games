@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { state, GAME_STATE } from './state.js';
-import { renderer, scene, camera, particles, telegraphs } from './core.js';
+import { state, GAME_STATE, DIFFICULTY } from './state.js';
+import { renderer, scene, camera, particles, telegraphs, composer, resizeComposer } from './core.js';
 import { initInput } from './input.js';
 import { Player } from './player.js';
 import { Boss1, Boss2, Boss3, Boss4, Boss5 } from './bosses.js';
 
 const bossList = [Boss1, Boss2, Boss3, Boss4, Boss5];
 const clock = new THREE.Clock();
+let bossTransitionTimer = 0;
+let bossTransitionPending = false;
 
 function spawnBoss() {
     if (state.currentBossIndex >= bossList.length) {
@@ -22,8 +24,9 @@ function initGame(startIndex = 0) {
     if (state.player) { scene.remove(state.player.group); }
     if (state.currentBoss) { scene.remove(state.currentBoss.group); }
     telegraphs.clearAll();
-    state.projectiles.forEach(p => scene.remove(p.mesh));
+    state.projectiles.forEach(p => { scene.remove(p.mesh); p.dispose(); });
     state.projectiles = [];
+    bossTransitionPending = false;
 
     state.player = new Player();
     state.currentBossIndex = startIndex;
@@ -40,10 +43,9 @@ function initGame(startIndex = 0) {
 
 function revive() {
     if (state.player) { scene.remove(state.player.group); }
-    // We don't remove the boss, just reset player and health
     state.player = new Player();
     state.player.pos.set(0, 0, 15);
-    
+
     state.currentState = GAME_STATE.PLAYING;
     document.body.requestPointerLock();
 
@@ -60,6 +62,7 @@ function victory() {
 }
 
 function die() {
+    if (state.currentState !== GAME_STATE.PLAYING) return;
     state.currentState = GAME_STATE.DEAD;
     document.exitPointerLock();
     document.getElementById('death-screen').style.display = 'flex';
@@ -67,16 +70,12 @@ function die() {
     document.getElementById('boss-ui').style.display = 'none';
 }
 
-// Event Listeners
 window.addEventListener('player-died', die);
 window.addEventListener('boss-defeated', () => {
-    setTimeout(() => {
-        state.currentBossIndex++;
-        spawnBoss();
-    }, 3000);
+    bossTransitionPending = true;
+    bossTransitionTimer = 3.0;
 });
 
-// Difficulty Buttons
 document.querySelectorAll('.diff-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
@@ -89,7 +88,6 @@ document.getElementById('start-btn').addEventListener('click', () => initGame(0)
 document.getElementById('retry-btn').addEventListener('click', () => initGame(0));
 document.getElementById('revive-btn').addEventListener('click', revive);
 
-// Level Buttons
 document.querySelectorAll('.level-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const index = parseInt(btn.getAttribute('data-index'));
@@ -111,14 +109,23 @@ window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    resizeComposer();
 });
 
-// Initialization
 initInput();
 
 function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.1);
+
+    if (bossTransitionPending) {
+        bossTransitionTimer -= dt;
+        if (bossTransitionTimer <= 0) {
+            bossTransitionPending = false;
+            state.currentBossIndex++;
+            spawnBoss();
+        }
+    }
 
     if (state.currentState === GAME_STATE.PLAYING) {
         if (state.player) state.player.update(dt);
@@ -128,7 +135,7 @@ function animate() {
 
     particles.update(dt);
     telegraphs.update(dt);
-    renderer.render(scene, camera);
+    composer.render();
 }
 
 animate();

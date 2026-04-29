@@ -15,6 +15,8 @@ export class Boss {
         scene.add(this.group);
         this.state = 'idle';
         this.timer = 2;
+        this.dead = false;
+        this.lastAttack = '';
         document.getElementById('boss-ui').style.display = 'block';
         document.getElementById('boss-name').innerText = name;
         document.getElementById('boss-name').style.color = '#' + color.toString(16).padStart(6, '0');
@@ -27,21 +29,34 @@ export class Boss {
     }
 
     takeDamage(amount) {
+        if (this.dead) return;
         this.health -= amount;
         this.updateUI();
         if (this.health <= 0) this.die();
     }
 
     die() {
+        if (this.dead) return;
+        this.dead = true;
         playSound('boss_die');
         particles.emit(this.pos.clone().add(new THREE.Vector3(0, 2, 0)), this.color, 100, 10, 0.5, 2);
         scene.remove(this.group);
         telegraphs.clearAll();
-        state.projectiles.forEach(p => scene.remove(p.mesh));
+        state.projectiles.forEach(p => { scene.remove(p.mesh); p.dispose(); });
         state.projectiles = [];
         state.currentBoss = null;
         document.getElementById('boss-ui').style.display = 'none';
         window.dispatchEvent(new CustomEvent('boss-defeated'));
+    }
+
+    dispose() {
+        this.group.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+                if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                else child.material.dispose();
+            }
+        });
     }
 
     update(dt) {}
@@ -59,8 +74,28 @@ export class Boss {
     moveTowardsPlayer(speed, dt) {
         if (!state.player) return;
         const dir = state.player.pos.clone().sub(this.pos).normalize();
-        this.pos.add(dir.multiplyScalar(speed * dt));
+        this.pos.addScaledVector(dir, speed * dt);
+        this.clampToArena();
         this.group.position.copy(this.pos);
+    }
+
+    clampToArena() {
+        const maxR = ARENA_RADIUS - this.radius;
+        if (this.pos.length() > maxR) {
+            this.pos.normalize().multiplyScalar(maxR);
+        }
+    }
+
+    pickAttack(options) {
+        let rand = Math.random();
+        let pick = options[0].state;
+        for (const opt of options) {
+            if (opt.avoid === this.lastAttack && options.length > 1) continue;
+            rand -= opt.weight;
+            if (rand <= 0) { pick = opt.state; break; }
+        }
+        this.lastAttack = pick;
+        return pick;
     }
 }
 
@@ -70,26 +105,30 @@ export class Projectile {
         this.vel = vel.clone();
         this.radius = radius;
         this.damage = damage;
-        const geo = new THREE.SphereGeometry(radius, 16, 16);
-        const mat = new THREE.MeshBasicMaterial({ color: color });
+        const geo = new THREE.SphereGeometry(radius, 12, 12);
+        const mat = new THREE.MeshBasicMaterial({ color });
         this.mesh = new THREE.Mesh(geo, mat);
         this.mesh.position.copy(this.pos);
         scene.add(this.mesh);
         this.life = 5;
     }
     update(dt) {
-        this.pos.add(this.vel.clone().multiplyScalar(dt));
+        this.pos.addScaledVector(this.vel, dt);
         this.mesh.position.copy(this.pos);
         this.life -= dt;
         if (state.player && this.pos.distanceTo(state.player.pos) < this.radius + state.player.radius) {
             state.player.takeDamage(this.damage * state.difficulty.damage);
             this.life = 0;
         }
-        if (this.life <= 0) {
+        if (this.pos.y < -1 || this.life <= 0) {
             scene.remove(this.mesh);
             return false;
         }
         return true;
+    }
+    dispose() {
+        if (this.mesh.geometry) this.mesh.geometry.dispose();
+        if (this.mesh.material) this.mesh.material.dispose();
     }
 }
 
@@ -102,9 +141,7 @@ export class Boss1 extends Boss {
         this.mesh.position.y = 2;
         this.mesh.castShadow = true;
         this.group.add(this.mesh);
-        
-        // Armor Spikes
-        for(let i=0; i<4; i++) {
+        for (let i = 0; i < 4; i++) {
             const spike = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1, 4), mat);
             spike.position.set(i < 2 ? -1.6 : 1.6, 3.5, i % 2 === 0 ? -1 : 1);
             this.group.add(spike);
@@ -112,19 +149,23 @@ export class Boss1 extends Boss {
         this.group.position.copy(this.pos);
     }
     update(dt) {
-        if (this.health <= 0) return;
+        if (this.dead) return;
         this.facePlayer();
         this.timer -= dt;
         if (this.timer <= 0) {
             if (this.state === 'idle') {
                 const dist = this.pos.distanceTo(state.player.pos);
-                const rand = Math.random();
-                if (dist > 15 && rand < 0.5) {
+                const attack = this.pickAttack([
+                    { state: 'leap_prep', weight: dist > 15 ? 0.5 : 0.2, avoid: 'leap_prep' },
+                    { state: 'chasing', weight: 0.3 },
+                    { state: 'attack_prep', weight: dist < 12 ? 0.5 : 0.2, avoid: 'attack_prep' }
+                ]);
+                if (attack === 'leap_prep') {
                     this.state = 'leap_prep';
                     this.timer = 1.2;
                     telegraphs.createCircle(state.player.pos, 5, 1.2, 0xff0000);
                     this.leapTarget = state.player.pos.clone();
-                } else if (dist > 8) {
+                } else if (attack === 'chasing') {
                     this.state = 'chasing';
                     this.timer = 2;
                 } else {
@@ -133,9 +174,9 @@ export class Boss1 extends Boss {
                     telegraphs.createCircle(this.pos, 7, 1.0, 0xff0000);
                 }
             } else if (this.state === 'leap_prep') {
-                // Execute Leap
                 particles.emit(this.pos, 0xff0000, 30, 10, 0.5, 0.5);
                 this.pos.copy(this.leapTarget);
+                this.clampToArena();
                 this.group.position.copy(this.pos);
                 particles.emit(this.pos, 0xff0000, 100, 20, 0.6, 0.8);
                 if (this.pos.distanceTo(state.player.pos) < 5) state.player.takeDamage(40 * state.difficulty.damage);
@@ -165,28 +206,30 @@ export class Boss2 extends Boss {
         this.mesh.position.y = 2.5;
         this.mesh.castShadow = true;
         this.group.add(this.mesh);
-        
-        // Glowing Orbs
-        for(let i=0; i<3; i++) {
-            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({color:0x00ff00}));
-            orb.position.set(Math.cos(i*2)*2, 4, Math.sin(i*2)*2);
+        for (let i = 0; i < 3; i++) {
+            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+            orb.position.set(Math.cos(i * 2) * 2, 4, Math.sin(i * 2) * 2);
             this.group.add(orb);
         }
         this.group.position.copy(this.pos);
         this.burstCount = 0;
     }
     update(dt) {
-        if (this.health <= 0) return;
+        if (this.dead) return;
         this.facePlayer(0.1);
         this.timer -= dt;
         if (this.timer <= 0) {
             if (this.state === 'idle') {
-                const rand = Math.random();
-                if (rand < 0.4) {
+                const attack = this.pickAttack([
+                    { state: 'shooting', weight: 0.4 },
+                    { state: 'spread_shot', weight: 0.3, avoid: 'spread_shot' },
+                    { state: 'relocating', weight: 0.3 }
+                ]);
+                if (attack === 'shooting') {
                     this.state = 'shooting';
                     this.burstCount = 3;
                     this.timer = 0.2;
-                } else if (rand < 0.7) {
+                } else if (attack === 'spread_shot') {
                     this.state = 'spread_shot';
                     this.timer = 0.5;
                 } else {
@@ -205,10 +248,10 @@ export class Boss2 extends Boss {
                 if (this.burstCount > 0) this.timer = 0.4;
                 else { this.state = 'idle'; this.timer = 1.5; }
             } else if (this.state === 'spread_shot') {
-                for(let i=-2; i<=2; i++) {
+                for (let i = -2; i <= 2; i++) {
                     const dir = state.player.pos.clone().sub(this.pos).normalize();
                     dir.y = 0;
-                    dir.applyAxisAngle(new THREE.Vector3(0,1,0), i * 0.3);
+                    dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.3);
                     state.projectiles.push(new Projectile(this.pos.clone().add(new THREE.Vector3(0, 2, 0)), dir.multiplyScalar(18), 0.4, 15, 0x55ff55));
                 }
                 playSound('swing');
@@ -221,7 +264,8 @@ export class Boss2 extends Boss {
         }
         if (this.state === 'relocating') {
             const dir = this.targetPos.clone().sub(this.pos).normalize();
-            this.pos.add(dir.multiplyScalar(15 * dt));
+            this.pos.addScaledVector(dir, 15 * dt);
+            this.clampToArena();
             this.group.position.copy(this.pos);
             if (this.pos.distanceTo(this.targetPos) < 1) this.timer = 0;
         }
@@ -237,23 +281,23 @@ export class Boss3 extends Boss {
         this.mesh.position.y = 2;
         this.mesh.castShadow = true;
         this.group.add(this.mesh);
-        
-        // Ring
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.1, 16, 64), new THREE.MeshBasicMaterial({color:0x00ffff}));
-        ring.rotation.x = Math.PI/2;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.1, 16, 64), new THREE.MeshBasicMaterial({ color: 0x00ffff }));
+        ring.rotation.x = Math.PI / 2;
         this.mesh.add(ring);
-        
         this.group.position.copy(this.pos);
     }
     update(dt) {
-        if (this.health <= 0) return;
+        if (this.dead) return;
         this.mesh.rotation.z += dt * 2;
         this.timer -= dt;
         particles.emit(this.pos.clone().add(new THREE.Vector3(Math.cos(Date.now() * 0.005) * 3, 2, Math.sin(Date.now() * 0.005) * 3)), 0x4444ff, 2, 2, 0.2, 0.5);
         if (this.timer <= 0) {
             if (this.state === 'idle') {
-                const rand = Math.random();
-                if (rand < 0.5) {
+                const attack = this.pickAttack([
+                    { state: 'dash_prep', weight: 0.5 },
+                    { state: 'lightning_prep', weight: 0.5, avoid: 'lightning_prep' }
+                ]);
+                if (attack === 'dash_prep') {
                     this.state = 'dash_prep';
                     this.dashDir = state.player.pos.clone().sub(this.pos).normalize();
                     this.dashDir.y = 0;
@@ -284,12 +328,10 @@ export class Boss3 extends Boss {
             this.facePlayer();
             this.moveTowardsPlayer(4, dt);
         } else if (this.state === 'dashing') {
-            this.pos.add(this.dashDir.clone().multiplyScalar(40 * dt));
+            this.pos.addScaledVector(this.dashDir, 40 * dt);
             if (this.pos.distanceTo(state.player.pos) < 3) state.player.takeDamage(25 * state.difficulty.damage);
-            if (this.pos.length() > ARENA_RADIUS - this.radius) {
-                this.pos.normalize().multiplyScalar(ARENA_RADIUS - this.radius);
-                this.timer = 0;
-            }
+            this.clampToArena();
+            if (this.pos.length() > ARENA_RADIUS - this.radius) this.timer = 0;
             this.group.position.copy(this.pos);
         }
     }
@@ -304,36 +346,36 @@ export class Boss4 extends Boss {
         this.mesh.position.y = 3;
         this.mesh.castShadow = true;
         this.group.add(this.mesh);
-        
-        // Floating shards
-        for(let i=0; i<6; i++) {
+        for (let i = 0; i < 6; i++) {
             const shard = new THREE.Mesh(new THREE.TetrahedronGeometry(0.5), mat);
-            const angle = (i/6)*Math.PI*2;
-            shard.position.set(Math.cos(angle)*3, 0, Math.sin(angle)*3);
+            const angle = (i / 6) * Math.PI * 2;
+            shard.position.set(Math.cos(angle) * 3, 0, Math.sin(angle) * 3);
             this.mesh.add(shard);
         }
-        
         this.group.position.copy(this.pos);
         this.laserMesh = null;
     }
     update(dt) {
-        if (this.health <= 0) return;
+        if (this.dead) return;
         this.mesh.rotation.x += dt;
         this.mesh.rotation.y += dt * 0.5;
         this.timer -= dt;
         if (this.timer <= 0) {
             if (this.state === 'idle') {
-                const rand = Math.random();
-                if (rand < 0.3) {
-                    // Teleport
+                const attack = this.pickAttack([
+                    { state: 'teleport', weight: 0.3 },
+                    { state: 'laser_prep', weight: 0.35, avoid: 'laser_prep' },
+                    { state: 'void_orbs', weight: 0.35 }
+                ]);
+                if (attack === 'teleport') {
                     particles.emit(this.pos, 0xaa22aa, 30, 5, 0.3, 1);
                     const angle = Math.random() * Math.PI * 2;
                     this.pos.set(Math.cos(angle) * 18, 0, Math.sin(angle) * 18);
+                    this.clampToArena();
                     this.group.position.copy(this.pos);
                     particles.emit(this.pos, 0xaa22aa, 30, 5, 0.3, 1);
                     this.timer = 0.8;
-                } else if (rand < 0.6) {
-                    // Laser attack
+                } else if (attack === 'laser_prep') {
                     this.state = 'laser_prep';
                     this.facePlayer(1);
                     this.laserDir = state.player.pos.clone().sub(this.pos).normalize();
@@ -343,13 +385,12 @@ export class Boss4 extends Boss {
                     this.laserMesh = new THREE.Mesh(lineGeo, lineMat);
                     this.laserMesh.rotation.x = -Math.PI / 2;
                     this.laserMesh.position.copy(this.pos);
-                    this.laserMesh.position.add(this.laserDir.clone().multiplyScalar(25));
+                    this.laserMesh.position.addScaledVector(this.laserDir, 25);
                     this.laserMesh.position.y = 0.2;
                     this.laserMesh.rotation.z = -Math.atan2(this.laserDir.z, this.laserDir.x) - Math.PI / 2;
                     scene.add(this.laserMesh);
                     this.timer = 1.2;
                 } else {
-                    // Void Orbs
                     this.state = 'void_orbs';
                     this.timer = 0.5;
                 }
@@ -360,19 +401,23 @@ export class Boss4 extends Boss {
                 playSound('meteor');
                 const toPlayer = state.player.pos.clone().sub(this.pos);
                 toPlayer.y = 0;
-                const proj = toPlayer.projectOnVector(this.laserDir);
+                const proj = toPlayer.clone().projectOnVector(this.laserDir);
                 const distToLine = toPlayer.clone().sub(proj).length();
                 if (proj.dot(this.laserDir) > 0 && distToLine < 2.5) state.player.takeDamage(45 * state.difficulty.damage);
                 this.timer = 0.6;
             } else if (this.state === 'laser_fire') {
-                scene.remove(this.laserMesh);
-                this.laserMesh = null;
+                if (this.laserMesh) {
+                    scene.remove(this.laserMesh);
+                    this.laserMesh.geometry.dispose();
+                    this.laserMesh.material.dispose();
+                    this.laserMesh = null;
+                }
                 this.state = 'idle';
                 this.timer = 1.0;
             } else if (this.state === 'void_orbs') {
-                for(let i=0; i<3; i++) {
+                for (let i = 0; i < 3; i++) {
                     const dir = state.player.pos.clone().sub(this.pos).normalize();
-                    dir.applyAxisAngle(new THREE.Vector3(0,1,0), (i-1)*0.5);
+                    dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - 1) * 0.5);
                     state.projectiles.push(new Projectile(this.pos.clone().add(new THREE.Vector3(0, 3, 0)), dir.multiplyScalar(15), 1.0, 25, 0x440044));
                 }
                 playSound('dodge');
@@ -382,7 +427,12 @@ export class Boss4 extends Boss {
         }
     }
     die() {
-        if (this.laserMesh) scene.remove(this.laserMesh);
+        if (this.laserMesh) {
+            scene.remove(this.laserMesh);
+            this.laserMesh.geometry.dispose();
+            this.laserMesh.material.dispose();
+            this.laserMesh = null;
+        }
         super.die();
     }
 }
@@ -396,7 +446,6 @@ export class Boss5 extends Boss {
         this.mesh = new THREE.Mesh(this.coreGeo, this.coreMat);
         this.mesh.position.y = 3;
         this.mesh.castShadow = true;
-        
         this.spikes = new THREE.Group();
         for (let i = 0; i < 8; i++) {
             const sGeo = new THREE.ConeGeometry(0.4, 3, 4);
@@ -414,7 +463,7 @@ export class Boss5 extends Boss {
         this.radius = 3.5;
     }
     takeDamage(amount) {
-        if (this.state === 'transitioning') return;
+        if (this.state === 'transitioning' || this.dead) return;
         super.takeDamage(amount);
         if (this.phase === 1 && this.health <= this.maxHealth / 2) this.triggerPhase2();
     }
@@ -433,7 +482,7 @@ export class Boss5 extends Boss {
         particles.emit(this.pos, 0xff0000, 300, 20, 0.8, 4);
     }
     update(dt) {
-        if (this.health <= 0) return;
+        if (this.dead) return;
         this.mesh.rotation.y += dt * (this.phase === 1 ? 1 : 3);
         this.mesh.position.y = 3 + Math.sin(Date.now() * 0.002) * 0.8;
         if (this.state === 'transitioning') {
@@ -447,12 +496,17 @@ export class Boss5 extends Boss {
         if (this.phase === 1) {
             if (this.timer <= 0) {
                 if (this.state === 'idle') {
-                    const rand = Math.random();
-                    if (rand < 0.4) {
+                    const dist = this.pos.distanceTo(state.player.pos);
+                    const attack = this.pickAttack([
+                        { state: 'slam_prep', weight: dist < 12 ? 0.5 : 0.25, avoid: 'slam_prep' },
+                        { state: 'shoot_spikes', weight: 0.35 },
+                        { state: 'energy_wave', weight: 0.3, avoid: 'energy_wave' }
+                    ]);
+                    if (attack === 'slam_prep') {
                         this.state = 'slam_prep';
                         telegraphs.createCircle(this.pos, 10, 1.2, 0xffaa00);
                         this.timer = 1.2;
-                    } else if (rand < 0.7) {
+                    } else if (attack === 'shoot_spikes') {
                         this.state = 'shoot_spikes';
                         this.burstCount = 6;
                         this.timer = 0.1;
@@ -488,21 +542,24 @@ export class Boss5 extends Boss {
             this.spikes.rotation.y += dt * 5;
             if (this.timer <= 0) {
                 if (this.state === 'idle') {
-                    const rand = Math.random();
-                    if (rand < 0.35) {
+                    const attack = this.pickAttack([
+                        { state: 'meteor_mark', weight: 0.35 },
+                        { state: 'dash_prep', weight: 0.35, avoid: 'dash_prep' },
+                        { state: 'barrage', weight: 0.3 }
+                    ]);
+                    if (attack === 'meteor_mark') {
                         this.state = 'meteor_mark';
                         this.meteorTarget = state.player.pos.clone();
                         telegraphs.createCircle(this.meteorTarget, 7, 1.5, 0xff0000);
                         playSound('meteor');
                         this.timer = 1.5;
-                    } else if (rand < 0.7) {
+                    } else if (attack === 'dash_prep') {
                         this.state = 'dash_prep';
                         this.dashDir = state.player.pos.clone().sub(this.pos).normalize();
                         this.dashDir.y = 0;
                         telegraphs.createCircle(this.pos, 5, 0.6, 0xff3300);
                         this.timer = 0.6;
                     } else {
-                        // Rapid Projectiles
                         this.state = 'barrage';
                         this.burstCount = 10;
                         this.timer = 0.05;
@@ -522,18 +579,18 @@ export class Boss5 extends Boss {
                     this.timer = 0.8;
                 } else if (this.state === 'barrage') {
                     const dir = state.player.pos.clone().sub(this.pos).normalize();
-                    dir.applyAxisAngle(new THREE.Vector3(0,1,0), (Math.random()-0.5)*1.5);
+                    dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 1.5);
                     state.projectiles.push(new Projectile(this.pos.clone().add(new THREE.Vector3(0, 3, 0)), dir.multiplyScalar(35), 0.5, 10, 0xff0000));
                     this.burstCount--;
-                    if(this.burstCount > 0) this.timer = 0.1;
+                    if (this.burstCount > 0) this.timer = 0.1;
                     else { this.state = 'idle'; this.timer = 1.5; }
                 }
             }
             if (this.state === 'idle') this.moveTowardsPlayer(8, dt);
             else if (this.state === 'dashing') {
-                this.pos.add(this.dashDir.clone().multiplyScalar(50 * dt));
+                this.pos.addScaledVector(this.dashDir, 50 * dt);
                 if (this.pos.distanceTo(state.player.pos) < 5) state.player.takeDamage(35 * state.difficulty.damage);
-                if (this.pos.length() > ARENA_RADIUS - this.radius) this.pos.normalize().multiplyScalar(ARENA_RADIUS - this.radius);
+                this.clampToArena();
                 this.group.position.copy(this.pos);
             }
         }

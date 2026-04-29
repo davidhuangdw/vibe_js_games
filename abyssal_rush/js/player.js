@@ -21,31 +21,27 @@ export class Player {
         this.rollTimer = 0;
         this.attackTimer = 0;
         this.invulnerableTimer = 0;
+        this.dead = false;
 
         this.group = new THREE.Group();
         scene.add(this.group);
 
         const bodyGeo = new THREE.CapsuleGeometry(0.5, 1, 4, 8);
-        const bodyMat = new THREE.MeshPhysicalMaterial({ 
-            color: 0x0088ff, 
-            roughness: 0.05, 
-            metalness: 0.9,
-            emissive: 0x002244,
-            clearcoat: 1.0
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+            color: 0x0088ff, roughness: 0.05, metalness: 0.9,
+            emissive: 0x002244, clearcoat: 1.0
         });
         this.mesh = new THREE.Mesh(bodyGeo, bodyMat);
         this.mesh.position.y = 1;
         this.mesh.castShadow = true;
         this.group.add(this.mesh);
 
-        // Helmet/Visor detail
         const visorGeo = new THREE.BoxGeometry(0.6, 0.2, 0.2);
         const visorMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
         const visor = new THREE.Mesh(visorGeo, visorMat);
         visor.position.set(0, 1.4, 0.4);
         this.group.add(visor);
 
-        // Glowing Armor Accents
         const accentGeo = new THREE.BoxGeometry(0.1, 0.5, 0.1);
         const accentMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
         const leftAccent = new THREE.Mesh(accentGeo, accentMat);
@@ -55,14 +51,10 @@ export class Player {
         rightAccent.position.set(0.5, 1, 0);
         this.group.add(rightAccent);
 
-        // Weapon
         const wpGeo = new THREE.BoxGeometry(0.2, 2.5, 0.4);
-        const wpMat = new THREE.MeshPhysicalMaterial({ 
-            color: 0xaaaaaa, 
-            metalness: 0.9, 
-            roughness: 0.1,
-            emissive: 0x004488,
-            emissiveIntensity: 2
+        const wpMat = new THREE.MeshPhysicalMaterial({
+            color: 0xaaaaaa, metalness: 0.9, roughness: 0.1,
+            emissive: 0x004488, emissiveIntensity: 2
         });
         this.weapon = new THREE.Mesh(wpGeo, wpMat);
         this.weapon.position.set(0.6, 1, 0.3);
@@ -94,7 +86,7 @@ export class Player {
         }
 
         if (!this.isRolling && !this.isAttacking) {
-            let moveDir = new THREE.Vector3();
+            const moveDir = new THREE.Vector3();
             if (keys.w) moveDir.z -= 1;
             if (keys.s) moveDir.z += 1;
             if (keys.a) moveDir.x -= 1;
@@ -116,7 +108,7 @@ export class Player {
             }
         }
 
-        this.pos.add(this.vel.clone().multiplyScalar(dt));
+        this.pos.addScaledVector(this.vel, dt);
         if (this.pos.length() > ARENA_RADIUS - this.radius) {
             this.pos.normalize().multiplyScalar(ARENA_RADIUS - this.radius);
         }
@@ -143,11 +135,12 @@ export class Player {
     }
 
     attack(type) {
-        if (this.stamina >= 15 && !this.isRolling && !this.isAttacking) {
-            this.stamina -= (type === 'heavy' ? 25 : 15);
+        const cost = type === 'heavy' ? 25 : 15;
+        if (this.stamina >= cost && !this.isRolling && !this.isAttacking) {
+            this.stamina -= cost;
             this.updateUI();
             this.isAttacking = true;
-            this.attackTimer = (type === 'heavy' ? 0.6 : 0.3);
+            this.attackTimer = type === 'heavy' ? 0.6 : 0.3;
             this.vel.set(0, 0, 0);
             playSound('swing');
 
@@ -158,7 +151,7 @@ export class Player {
                 const dot = forward.dot(dirToBoss);
 
                 if (dist < state.currentBoss.radius + 3 && dot > 0.5) {
-                    const dmg = (type === 'heavy' ? 25 : 10);
+                    const dmg = type === 'heavy' ? 25 : 10;
                     state.currentBoss.takeDamage(dmg);
                     particles.emit(state.currentBoss.pos.clone().add(new THREE.Vector3(0, 2, 0)), 0xffffff, 20, 5, 0.2, 0.5);
                     playSound('hit');
@@ -168,7 +161,7 @@ export class Player {
     }
 
     takeDamage(amount) {
-        if (this.invulnerableTimer > 0 || state.currentState !== GAME_STATE.PLAYING) return;
+        if (this.invulnerableTimer > 0 || this.dead || state.currentState !== GAME_STATE.PLAYING) return;
         this.health -= amount;
         this.updateUI();
         playSound('damage');
@@ -176,6 +169,7 @@ export class Player {
         flash.style.opacity = '0.5';
         setTimeout(() => flash.style.opacity = '0', 100);
         if (this.health <= 0) {
+            this.dead = true;
             window.dispatchEvent(new CustomEvent('player-died'));
         } else {
             this.invulnerableTimer = 0.5;
@@ -185,5 +179,15 @@ export class Player {
     updateUI() {
         document.getElementById('health-bar').style.width = Math.max(0, (this.health / this.maxHealth) * 100) + '%';
         document.getElementById('stamina-bar').style.width = Math.max(0, (this.stamina / this.maxStamina) * 100) + '%';
+    }
+
+    dispose() {
+        this.group.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+                if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                else child.material.dispose();
+            }
+        });
     }
 }
